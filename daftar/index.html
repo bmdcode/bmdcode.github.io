@@ -56,9 +56,11 @@ table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--li
   <small>مدرسة الأزهر – مركز الشيخ محمد البشير مرتضى</small>
   <nav class="tabs" role="tablist">
     <button data-t="today" aria-selected="true">اليوم</button>
+    <button data-t="tt">الجدول</button>
     <button data-t="plan">البرنامج</button>
     <button data-t="prep">الجذاذات</button>
-    <button data-t="class">التلاميذ والتقويم</button>
+    <button data-t="stu">التلاميذ</button>
+    <button data-t="class">الحضور والنقاط</button>
     <button data-t="set">الإعدادات</button>
   </nav>
 </div></header>
@@ -121,15 +123,33 @@ table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--li
   </form>
 </section>
 
-<section id="v-class" class="hide">
-  <div class="dayhead"><h2>التلاميذ والتقويم</h2><div style="flex:0 1 240px"><label for="cCls">المستوى</label><select id="cCls"></select></div></div>
+<section id="v-tt" class="hide">
+  <div class="dayhead"><h2>جدول استعمال الزمن</h2><div class="acts"><button class="btn o" id="ttEditBtn">تعديل الجدول</button></div></div>
+  <div class="ttg" id="ttGrid"></div>
+  <div id="ttEdit" class="hide"></div>
+</section>
+<style>
+.ttg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.ttg h3{font-size:24px;margin-bottom:6px;color:var(--g)}
+.ttr{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.ttr b{white-space:nowrap;color:var(--g)}.ttr.br{color:var(--mute);font-weight:700}
+.ed td{padding:4px}.ed input,.ed select{padding:6px}
+</style>
+<section id="v-stu" class="hide">
+  <div class="dayhead"><h2>قوائم التلاميذ</h2><div style="flex:0 1 240px"><label for="rCls">المستوى</label><select id="rCls"></select></div></div>
   <div class="card">
-    <h3>قائمة التلاميذ <span id="cCount" class="chip"></span></h3>
-    <div id="roster" style="margin:8px 0"></div>
-    <label for="cNames">أضف أسماء (اسم في كل سطر)</label><textarea id="cNames"></textarea>
-    <button class="btn s" id="cAdd" style="margin-top:8px">إضافة إلى القائمة</button>
+    <div class="row" style="align-items:center"><h3 style="flex:2 1 200px">التلاميذ <span id="rCount" class="chip"></span></h3>
+    <div class="acts" style="flex:0 1 auto"><button class="btn o s" id="rSort">ترتيب أبجدي</button><button class="btn o s" id="rCsv">تنزيل القائمة</button></div></div>
+    <div class="scroll"><table id="rTab"></table></div>
   </div>
   <div class="card" style="margin-top:12px">
+    <label for="cNames">أضف أسماء (اسم في كل سطر، ويمكن لصق قائمة كاملة)</label><textarea id="cNames" style="min-height:140px"></textarea>
+    <button class="btn" id="cAdd" style="margin-top:8px">إضافة إلى القائمة</button>
+  </div>
+</section>
+<section id="v-class" class="hide">
+  <div class="dayhead"><h2>الحضور والنقاط</h2><div style="flex:0 1 240px"><label for="cCls">المستوى</label><select id="cCls"></select></div></div>
+  <div class="card">
     <div class="row"><h3 style="flex:2 1 200px">الحضور</h3><div><label for="aDate">تاريخ الحصة</label><input type="date" id="aDate"></div></div>
     <div class="scroll"><table id="aTab"></table></div>
   </div>
@@ -167,8 +187,10 @@ table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--li
 {
 const CLS={c2:'الثاني الإعدادي',c3:'الثالث الإعدادي',c4:'الرابع الإعدادي'};
 const SUB={nahw2:['النحو','c2'],insha2:['الإنشاء','c2'],sarf2:['الصرف','c2'],imla2:['الإملاء','c2'],mut2:['المطالعة والنصوص','c2'],nahw3:['النحو','c3'],sarf3:['الصرف','c3'],tam3:['التاريخ العام','c3'],tis3:['التاريخ الإسلامي','c3'],tas4:['التصوف','c4'],taf4:['التفسير','c4'],had4:['الحديث','c4']};
-const TT={6:[['08:00','09:00','nahw2'],['09:00','10:00','insha2'],['10:00','11:00','nahw3'],'b',['11:30','12:30','sarf3'],['12:30','13:15','tas4'],['13:15','14:00','taf4']],
-0:[['08:00','09:00',{A:'sarf2',B:'imla2'}],['09:00','10:00','nahw3'],['10:00','11:00',{A:'tam3',B:'tis3'}],'b',['11:30','12:30','had4'],['12:30','14:00','mut2']]};
+const DTT={6:[{s:'08:00',e:'09:00',a:'nahw2'},{s:'09:00',e:'10:00',a:'insha2'},{s:'10:00',e:'11:00',a:'nahw3'},{k:'brk',s:'11:00',e:'11:30'},{s:'11:30',e:'12:30',a:'sarf3'},{s:'12:30',e:'13:15',a:'tas4'},{s:'13:15',e:'14:00',a:'taf4'}],
+0:[{s:'08:00',e:'09:00',a:'sarf2',b:'imla2'},{s:'09:00',e:'10:00',a:'nahw3'},{s:'10:00',e:'11:00',a:'tam3',b:'tis3'},{k:'brk',s:'11:00',e:'11:30'},{s:'11:30',e:'12:30',a:'had4'},{s:'12:30',e:'14:00',a:'mut2'}]};
+const DAYS={6:'السبت',0:'الأحد',1:'الاثنين',2:'الثلاثاء',3:'الأربعاء',4:'الخميس',5:'الجمعة'};
+const tt=()=>S.settings.tt||DTT;
 const W=['2026-11-28','2026-12-05','2026-12-12','2026-12-19','2027-01-09','2027-01-16','2027-01-23','2027-01-30','2027-02-06','2027-02-13','2027-02-20','2027-02-27','2027-03-06','2027-03-13','2027-03-20','2027-04-17','2027-04-24','2027-05-01','2027-05-08','2027-05-15'];
 const PH=['التمهيد','العرض','التطبيق','التقويم'];
 const $=s=>document.querySelector(s);
@@ -194,17 +216,17 @@ function sync(t){$('#sync').textContent=t}
 
 function wk(ds){let d=pd(ds);if(d.getDay()===0)d.setDate(d.getDate()-1);const sat=ymd(d);let i=W.indexOf(sat);
   if(i<0)i=Math.round((d-pd(W[0]))/6048e5);const a=(i%2===0)!==!!S.settings.flip;return a?'A':'B'}
-function sessions(ds){const t=TT[pd(ds).getDay()];if(!t)return null;const ab=wk(ds);
-  return t.map(x=>x==='b'?'b':{s:x[0],e:x[1],sub:typeof x[2]==='string'?x[2]:x[2][ab]})}
+function sessions(ds){const t=tt()[pd(ds).getDay()];if(!t||!t.length)return null;const ab=wk(ds);
+  return t.map(x=>x.k==='brk'?{k:'brk',s:x.s,e:x.e}:{s:x.s,e:x.e,sub:ab==='B'&&x.b?x.b:x.a}).filter(x=>x.k||SUB[x.sub])}
 function planOf(sub,ds){return S.plan.items.find(p=>p.s===sub&&p.d===ds)}
 const stChip=p=>{if(!p)return'';if(p.st==='done')return'<span class="chip st-done">أُنجز</span>';if(p.st==='post')return'<span class="chip st-post">مؤجَّل</span>';if(p.d<ymd(new Date()))return'<span class="chip st-late">لم يُسجَّل</span>';return''};
 const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 
 function renderToday(){let ds=day,note='';let ss=sessions(ds);
-  if(!ss){let d=pd(ds);while(!TT[d.getDay()])d.setDate(d.getDate()+1);ds=ymd(d);ss=sessions(ds);note='لا حصص اليوم · '}
+  if(!ss){let d=pd(ds);let g=0;while(!(tt()[d.getDay()]||[]).length&&g++<7)d.setDate(d.getDate()+1);ds=ymd(d);ss=sessions(ds);note='لا حصص اليوم · '}
   $('#dTitle').textContent=fmt(ds);$('#dSub').textContent=note+'الأسبوع ('+(wk(ds)==='A'?'أ':'ب')+')';$('#dPick').value=day;
   const now=new Date(),nm=now.getHours()*60+now.getMinutes(),isToday=ds===ymd(now);
-  $('#sessions').innerHTML=ss.map(x=>{if(x==='b')return'<div class="brk">☕ استراحة 11:00 – 11:30</div>';
+  $('#sessions').innerHTML=ss.map(x=>{if(x.k==='brk')return`<div class="brk">☕ استراحة <bdi dir="ltr">${x.s} – ${x.e}</bdi></div>`;
     const p=planOf(x.sub,ds),[n,c]=SUB[x.sub],on=isToday&&nm>=mins(x.s)&&nm<mins(x.e);
     const pr=on?Math.round((nm-mins(x.s))/(mins(x.e)-mins(x.s))*100):0;
     return`<div class="ses${on?' now':''}"><div class="tm">${x.s}<small>${x.e}</small></div><div>
@@ -246,9 +268,7 @@ function prepHTML(p){const li=t=>esc(t).split('\n').filter(Boolean).map(x=>'<li>
   <h2>الواجب المنزلي</h2><p>${esc(p.hw)}</p></body></html>`}
 
 function renderClass(){const c=$('#cCls').value||'c3';opts($('#cCls'),CLS,c);const R=S.roster[c]||(S.roster[c]=[]);
-  $('#cCount').textContent=R.length+' تلميذاً';
-  $('#roster').innerHTML=R.length?R.map((s,i)=>`<span class="chip" style="margin:2px">${i+1}. ${esc(s.n)} <button data-rx="${s.id}" aria-label="حذف" style="border:0;background:none;color:var(--red);cursor:pointer">×</button></span>`).join(''):'<small>لا تلاميذ بعد.</small>';
-  const ad=$('#aDate').value||(TT[new Date().getDay()]?ymd(new Date()):day);$('#aDate').value=ad;const A=S.att[c+'|'+ad]||{};
+  const ad=$('#aDate').value||((tt()[new Date().getDay()]||[]).length?ymd(new Date()):day);$('#aDate').value=ad;const A=S.att[c+'|'+ad]||{};
   const abs=sid=>Object.entries(S.att).filter(([k,v])=>k.startsWith(c+'|')&&v[sid]==='A').length;
   $('#aTab').innerHTML=R.length?'<tr><th>التلميذ</th><th>الحالة</th><th>مجموع الغياب</th></tr>'+R.map(s=>`<tr><td>${esc(s.n)}</td><td><div class="acts">${[['P','حاضر'],['A','غائب'],['L','متأخر']].map(([k,l])=>`<button class="btn s ${A[s.id]===k?'':'o'}${k==='A'&&A[s.id]==='A'?' r':''}" data-at="${s.id}" data-v="${k}">${l}</button>`).join('')}</div></td><td>${abs(s.id)}</td></tr>`).join(''):'<tr><td>أضف التلاميذ أولاً.</td></tr>';
   opts($('#gSub'),subsOf(c),$('#gSub').value);
@@ -257,8 +277,18 @@ function renderClass(){const c=$('#cCls').value||'c3';opts($('#cCls'),CLS,c);con
    R.map(s=>{let sum=0,n=0;const cells=E.map(e=>{const v=(S.grades.marks[e.id]||{})[s.id];if(v!==undefined&&v!==''){sum+=v/e.max*20;n++}return`<td><input type="number" step="0.25" min="0" max="${e.max}" style="width:80px" data-g="${e.id}" data-s="${s.id}" value="${v??''}"></td>`}).join('');
     return`<tr><td>${esc(s.n)}</td>${cells}<td><b>${n?(sum/n).toFixed(2):'—'}</b></td></tr>`}).join(''):'<tr><td>أضف التلاميذ وتقويماً واحداً على الأقل.</td></tr>'}
 
+function ttCell(x){if(x.k==='brk')return'☕ استراحة';if(!SUB[x.a])return'—';const n=SUB[x.a][0]+(x.b&&SUB[x.b]?' (أ) / '+SUB[x.b][0]+' (ب)':'');return esc(n)+' <span class="chip">'+CLS[SUB[x.a][1]]+'</span>'}
+function renderTT(){const T=tt();$('#ttGrid').innerHTML=Object.keys(T).sort((a,b)=>((+a+1)%7)-((+b+1)%7)).filter(k=>T[k].length).map(k=>`<div class="card"><h3>${DAYS[k]}</h3>${T[k].map(x=>`<div class="ttr${x.k?' br':''}"><b dir="ltr" style="text-align:end">${esc(x.s)} – ${esc(x.e)}</b><span>${ttCell(x)}</span></div>`).join('')}</div>`).join('');
+  const so=v=>'<option value="">—</option>'+Object.entries(SUB).map(([k,x])=>`<option value="${k}"${k===v?' selected':''}>${esc(x[0])} – ${CLS[x[1]]}</option>`).join('');
+  $('#ttEdit').innerHTML=[6,0,1,2,3,4,5].map(k=>{const r=T[k]||[];return`<div class="card" style="margin-top:12px"><h3>${DAYS[k]}</h3><div class="scroll"><table class="ed"><tr><th>من</th><th>إلى</th><th>المادة</th><th>الأسبوع (ب) إن اختلف</th><th></th></tr>${r.map((x,i)=>`<tr><td><input type="time" data-dy="${k}" data-i="${i}" data-f="s" value="${esc(x.s)}"></td><td><input type="time" data-dy="${k}" data-i="${i}" data-f="e" value="${esc(x.e)}"></td>
+   ${x.k==='brk'?'<td colspan="2"><b>استراحة</b></td>':`<td><select data-dy="${k}" data-i="${i}" data-f="a">${so(x.a)}</select></td><td><select data-dy="${k}" data-i="${i}" data-f="b">${so(x.b)}</select></td>`}<td><button class="btn o s" data-tx="${k}|${i}" aria-label="حذف">×</button></td></tr>`).join('')}</table></div>
+   <div class="acts" style="margin-top:8px"><button class="btn o s" data-ta="${k}">إضافة حصة</button><button class="btn o s" data-tb="${k}">إضافة استراحة</button></div></div>`}).join('')+'<div class="acts" style="margin-top:12px"><button class="btn o" id="ttReset">استعادة الجدول الأصلي</button></div>'}
+function ttMut(f){const T=JSON.parse(JSON.stringify(tt()));f(T);Object.keys(T).forEach(k=>T[k].sort((a,b)=>a.s<b.s?-1:1));S.settings.tt=T;save('settings');renderTT();renderToday()}
+function renderStu(){const c=$('#rCls').value||'c3';opts($('#rCls'),CLS,c);const R=S.roster[c]||(S.roster[c]=[]);$('#rCount').textContent=R.length+' تلميذاً';
+  const abs=sid=>Object.entries(S.att).filter(([k,v])=>k.startsWith(c+'|')&&v[sid]==='A').length;
+  $('#rTab').innerHTML=R.length?'<tr><th>#</th><th>الاسم</th><th>ملاحظة</th><th>الغياب</th><th></th></tr>'+R.map((x,i)=>`<tr><td>${i+1}</td><td><input data-rn="${x.id}" value="${esc(x.n)}"></td><td><input data-rm="${x.id}" value="${esc(x.m||'')}" placeholder="—"></td><td>${abs(x.id)}</td><td><button class="btn o s" data-rx="${x.id}">حذف</button></td></tr>`).join(''):'<tr><td>لا تلاميذ بعد. ألصق الأسماء في الخانة أسفله.</td></tr>'}
 function renderSet(){$('#sAB').textContent=wk(ymd(new Date()))==='A'?'(أ)':'(ب)';$('#sStore').textContent=db?'بياناتك محفوظة في حسابك على Claude، ونسخة منها على هذا الجهاز. نزّل نسخة احتياطية من حين لآخر.':'بياناتك محفوظة على هذا الجهاز فقط. نزّل نسخة احتياطية بانتظام.'}
-function renderAll(){renderToday();renderPlan();renderPreps();renderClass();renderSet()}
+function renderAll(){renderToday();renderTT();renderStu();renderPlan();renderPreps();renderClass();renderSet()}
 
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.t){document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+d.t));return}
@@ -270,7 +300,12 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
   if(d.pe)openPrep(S.preps.items.find(p=>p.id===d.pe));
   if(d.px){if(b.dataset.ok){S.preps.items=S.preps.items.filter(p=>p.id!==d.px);save('preps');renderPreps()}else{b.dataset.ok=1;b.textContent='تأكيد الحذف'}}
   if(d.pd){const p=S.preps.items.find(x=>x.id===d.pd);dl('جذاذة-'+p.d+'.html',prepHTML(p),'text/html')}
-  if(d.rx){const c=$('#cCls').value;S.roster[c]=S.roster[c].filter(s=>s.id!==d.rx);save('roster');renderClass()}
+  if(d.rx){if(b.dataset.ok){const c=$('#rCls').value;S.roster[c]=S.roster[c].filter(s=>s.id!==d.rx);save('roster');renderStu();renderClass()}else{b.dataset.ok=1;b.textContent='تأكيد'}}
+  if(d.tx){const[k,i]=d.tx.split('|');ttMut(T=>T[k].splice(+i,1))}
+  if(d.ta)ttMut(T=>(T[d.ta]=T[d.ta]||[]).push({s:'14:00',e:'15:00',a:''}));
+  if(d.tb)ttMut(T=>(T[d.tb]=T[d.tb]||[]).push({k:'brk',s:'11:00',e:'11:30'}));
+  if(b.id==='ttReset'){if(b.dataset.ok){delete S.settings.tt;save('settings');renderTT();renderToday()}else{b.dataset.ok=1;b.textContent='اضغط مرة أخرى للتأكيد'}}
+  if(b.id==='ttEditBtn'){const e=$('#ttEdit').classList.toggle('hide');b.textContent=e?'تعديل الجدول':'إغلاق التعديل'}
   if(d.at){const c=$('#cCls').value,k=c+'|'+$('#aDate').value;(S.att[k]=S.att[k]||{})[d.at]=d.v;save('att');renderClass()}
   if(d.gx){if(b.dataset.ok){S.grades.evals=S.grades.evals.filter(e=>e.id!==d.gx);delete S.grades.marks[d.gx];save('grades');renderClass()}else{b.dataset.ok=1;b.textContent='تأكيد؟'}}
 });
@@ -287,7 +322,12 @@ $('#prForm').onsubmit=e=>{e.preventDefault();const o={id:editing||uid(),c:$('#fC
   ph:PH.map((_,i)=>({x:document.querySelector(`[data-ph="${i}"]`).value,m:document.querySelector(`[data-pm="${i}"]`).value}))};
   S.preps.items=S.preps.items.filter(p=>p.id!==o.id);S.preps.items.push(o);save('preps');$('#prForm').classList.add('hide');renderPreps();renderToday()};
 $('#cCls').onchange=()=>{renderClass()};$('#aDate').onchange=renderClass;
-$('#cAdd').onclick=()=>{const c=$('#cCls').value;$('#cNames').value.split('\n').map(x=>x.trim()).filter(Boolean).forEach(n=>S.roster[c].push({id:uid(),n}));$('#cNames').value='';save('roster');renderClass()};
+$('#cAdd').onclick=()=>{const c=$('#rCls').value;$('#cNames').value.split('\n').map(x=>x.trim()).filter(Boolean).forEach(n=>S.roster[c].push({id:uid(),n}));$('#cNames').value='';save('roster');renderStu();renderClass()};
+$('#rCls').onchange=renderStu;
+$('#rSort').onclick=()=>{const c=$('#rCls').value;S.roster[c].sort((a,b)=>a.n.localeCompare(b.n,'ar'));save('roster');renderStu();renderClass()};
+$('#rCsv').onclick=()=>{const c=$('#rCls').value;dl('قائمة-'+CLS[c]+'.csv',['الرقم,الاسم,ملاحظة',...S.roster[c].map((x,i)=>[i+1,x.n,x.m||''].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n'),'text/csv')};
+$('#rTab').addEventListener('change',e=>{const t=e.target,c=$('#rCls').value,x=S.roster[c].find(r=>r.id===(t.dataset.rn||t.dataset.rm));if(!x)return;if(t.dataset.rn)x.n=t.value.trim()||x.n;else x.m=t.value;save('roster');renderClass()});
+$('#ttEdit').addEventListener('change',e=>{const t=e.target;if(!t.dataset.dy)return;ttMut(T=>{const r=T[t.dataset.dy][+t.dataset.i];r[t.dataset.f]=t.value;if(t.dataset.f==='b'&&!t.value)delete r.b})});
 $('#gAdd').onclick=()=>{const t=$('#gTitle').value.trim();if(!t)return;S.grades.evals.push({id:uid(),c:$('#cCls').value,s:$('#gSub').value,t,max:+$('#gMax').value||20,d:ymd(new Date())});$('#gTitle').value='';save('grades');renderClass()};
 $('#gTab').addEventListener('change',e=>{const t=e.target;if(!t.dataset.g)return;(S.grades.marks[t.dataset.g]=S.grades.marks[t.dataset.g]||{})[t.dataset.s]=t.value===''?'':+t.value;save('grades');renderClass()});
 $('#gCsv').onclick=()=>{const c=$('#cCls').value,E=S.grades.evals.filter(e=>e.c===c);const rows=[['التلميذ',...E.map(e=>SUB[e.s][0]+' - '+e.t+' /'+e.max)],...S.roster[c].map(s=>[s.n,...E.map(e=>(S.grades.marks[e.id]||{})[s.id]??'')])];
