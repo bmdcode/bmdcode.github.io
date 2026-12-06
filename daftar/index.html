@@ -170,8 +170,22 @@ table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--li
     <div class="scroll"><table id="rTab"></table></div>
   </div>
   <div class="card" style="margin-top:12px">
-    <label for="cNames">أضف أسماء (اسم في كل سطر، ويمكن لصق قائمة كاملة)</label><textarea id="cNames" style="min-height:140px"></textarea>
+    <label for="cNames">أضف أسماء (تلميذ في كل سطر). يمكن إضافة رقم واتساب التلميذ ثم رقم الولي في السطر نفسه، مثل: محمد فال 77 123 45 67 – 76 987 65 43</label><textarea id="cNames" style="min-height:140px"></textarea>
     <button class="btn" id="cAdd" style="margin-top:8px">إضافة إلى القائمة</button>
+  </div>
+  <div class="card" style="margin-top:12px" id="waBox">
+    <h3>مراسلة واتساب</h3>
+    <div class="row" style="margin-top:8px">
+      <div style="flex:2 1 240px"><label for="wLes">الدرس</label><select id="wLes"></select></div>
+      <div><label for="wType">نوع الرسالة</label><select id="wType"><option value="sum">ملخص الدرس</option><option value="ex">تمارين وأسئلة</option><option value="hw">الواجب</option><option value="all">الدرس كاملاً</option><option value="free">رسالة حرة</option></select></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div><label for="wTo">المرسَل إليه</label><select id="wTo"><option value="s">التلاميذ</option><option value="p">الأولياء</option><option value="b">التلاميذ والأولياء</option></select></div>
+      <div><label for="wWho">من</label><select id="wWho"><option value="all">كل القسم</option><option value="abs">الغائبون في حصة هذا الدرس</option></select></div>
+    </div>
+    <label for="wTxt" style="margin-top:8px">نص الرسالة (يمكنك تعديله قبل الإرسال)</label><textarea id="wTxt" style="min-height:220px"></textarea>
+    <div class="acts" style="margin-top:8px"><button class="btn o s" id="wCopy">نسخ النص (للصقه في مجموعة القسم)</button><button class="btn o s" id="wShare">مشاركة…</button><span id="wMsg" class="chip hide"></span></div>
+    <div id="wList" style="margin-top:10px"></div>
   </div>
 </section>
 <section id="v-class" class="hide">
@@ -315,7 +329,7 @@ function renderTT(){const T=tt();$('#ttGrid').innerHTML=Object.keys(T).sort((a,b
 function ttMut(f){const T=JSON.parse(JSON.stringify(tt()));f(T);Object.keys(T).forEach(k=>T[k].sort((a,b)=>a.s<b.s?-1:1));S.settings.tt=T;save('settings');renderTT();renderToday()}
 function renderStu(){const c=$('#rCls').value||'c3';opts($('#rCls'),CLS,c);const R=S.roster[c]||(S.roster[c]=[]);$('#rCount').textContent=R.length+' تلميذاً';
   const abs=sid=>Object.entries(S.att).filter(([k,v])=>k.startsWith(c+'|')&&v[sid]==='A').length;
-  $('#rTab').innerHTML=R.length?'<tr><th>#</th><th>الاسم</th><th>ملاحظة</th><th>الغياب</th><th></th></tr>'+R.map((x,i)=>`<tr><td>${i+1}</td><td><input data-rn="${x.id}" value="${esc(x.n)}"></td><td><input data-rm="${x.id}" value="${esc(x.m||'')}" placeholder="—"></td><td>${abs(x.id)}</td><td><button class="btn o s" data-rx="${x.id}">حذف</button></td></tr>`).join(''):'<tr><td>لا تلاميذ بعد. ألصق الأسماء في الخانة أسفله.</td></tr>'}
+  $('#rTab').innerHTML=R.length?'<tr><th>#</th><th>الاسم</th><th>واتساب التلميذ</th><th>واتساب الولي</th><th>ملاحظة</th><th>الغياب</th><th></th></tr>'+R.map((x,i)=>`<tr><td>${i+1}</td><td><input data-rn="${x.id}" value="${esc(x.n)}" style="min-width:150px"></td><td><input data-rw="${x.id}" value="${esc(x.w||'')}" inputmode="tel" dir="ltr" placeholder="77 000 00 00" style="min-width:130px"></td><td><input data-rp="${x.id}" value="${esc(x.wp||'')}" inputmode="tel" dir="ltr" placeholder="—" style="min-width:130px"></td><td><input data-rm="${x.id}" value="${esc(x.m||'')}" placeholder="—" style="min-width:110px"></td><td>${abs(x.id)}</td><td><button class="btn o s" data-rx="${x.id}">حذف</button></td></tr>`).join(''):'<tr><td>لا تلاميذ بعد. ألصق الأسماء في الخانة أسفله.</td></tr>'}
 function renderSet(){$('#sAB').textContent=wk(ymd(new Date()))==='A'?'(أ)':'(ب)';$('#sStore').textContent=db?'بياناتك محفوظة في حسابك على Claude، ونسخة منها على هذا الجهاز. نزّل نسخة احتياطية من حين لآخر.':'بياناتك محفوظة على هذا الجهاز فقط. نزّل نسخة احتياطية بانتظام.'}
 
 function fromLib(s,d,t){const L=lib(s,t);const o={c:SUB[s][1],s,d,t};if(!L)return o;
@@ -338,7 +352,39 @@ function renderCur(){const c=$('#uCls').value||'c4';opts($('#uCls'),CLS,c);const
   $('#uInfo').textContent=it.length?`${it.length} حصة مبرمجة · ${r} درساً بمحتوى جاهز`:'لا دروس مبرمجة لهذه المادة بعد. أرسل التوزيع السنوي أو أضف الدروس من تبويب البرنامج.';
   $('#uTab').innerHTML=it.map((p,i)=>`<div class="ul"${p.d===t||(p.d>t&&it[i-1]&&it[i-1].d<t)?' style="background:var(--soft);border-radius:10px"':''}><span class="n">${i+1}</span><div><b>${esc(p.t)}</b> ${lib(p.s,p.t)?'<span class="chip ok">جاهز ✓</span>':''} ${stChip(p)}<br><small>${fmt(p.d)}</small></div><button class="btn ${lib(p.s,p.t)?'':'o '}s" data-lv="${p.id}">${lib(p.s,p.t)?'عرض الدرس':'فتح'}</button></div>`).join('')}
 $('#uCls').onchange=renderCur;$('#uSub').onchange=renderCur;
-function renderAll(){renderCur();renderToday();renderTT();renderStu();renderPlan();renderPreps();renderClass();renderSet()}
+
+const waNum=v=>{let d=String(v||'').replace(/[^\d+]/g,'');if(!d)return'';if(d.startsWith('+'))d=d.slice(1);else if(d.startsWith('00'))d=d.slice(2);else if(d.length===9)d='221'+d;return d.length>=10?d:''};
+const waSent=new Set();
+function waText(p,ty){const L=p&&lib(p.s,p.t),[n,c]=p?SUB[p.s]:['',''];const sig='\n\n— الأستاذ، مدرسة الأزهر – مركز الشيخ محمد البشير مرتضى';
+  if(ty==='free'||!p)return'السلام عليكم ورحمة الله،\n\n'+sig.trim();
+  let h=`📘 *${n}* – ${CLS[c]}\n*${p.t}*\n${fmt(p.d)}\n`;if(!L)return h+'\n'+(ty==='hw'?'الواجب: ':'')+sig;
+  const num=a=>a.map((x,i)=>(i+1)+'. '+x).join('\n'),dot=a=>a.map(x=>'▪️ '+x).join('\n');
+  const txt=L.txt&&L.txt.length<700?'\n📜 *النص:*\n'+L.txt+'\n':'',voc='\n📖 *المفردات:*\n'+L.voc.map(v=>'▪️ '+v[0]+': '+v[1]).join('\n')+'\n',
+    sum='\n📝 *خلاصة الدرس:*\n'+dot(L.ben)+'\n',ev='\n🌿 *الشواهد:*\n'+L.ev.map(e=>'▪️ '+e[1]+' ('+e[2]+')').join('\n')+'\n',
+    q='\n✏️ *أسئلة وتمارين:*\n'+num(L.q)+'\n',hw='\n🏠 *الواجب:* '+L.hw+'\n',ex='\n💡 *الشرح:*\n'+L.exp.join('\n\n')+'\n';
+  return h+(ty==='sum'?txt+voc+sum+hw:ty==='ex'?q+hw:ty==='hw'?hw:txt+voc+ex+ev+sum+q+hw)+sig}
+function renderWa(){const c=$('#rCls').value||'c3',subs=Object.keys(subsOf(c)),t=ymd(new Date());
+  const it=S.plan.items.filter(p=>subs.includes(p.s)&&p.st!=='post').sort((a,b)=>a.d<b.d?-1:1);const cur=$('#wLes').value;
+  const def=(it.filter(p=>p.d<=add(t,1)).pop()||it[0]||{}).id;
+  $('#wLes').innerHTML=it.length?it.map(p=>`<option value="${p.id}"${p.id===(cur&&it.some(x=>x.id===cur)?cur:def)?' selected':''}>${esc(p.d)} · ${esc(SUB[p.s][0])} · ${esc(p.t)}${lib(p.s,p.t)?' ✓':''}</option>`).join(''):'<option value="">لا دروس مبرمجة لهذا المستوى</option>';
+  if(!$('#wTxt').dataset.ed)$('#wTxt').value=waText(S.plan.items.find(p=>p.id===$('#wLes').value),$('#wType').value);
+  renderWaList()}
+function renderWaList(){const c=$('#rCls').value||'c3',p=S.plan.items.find(x=>x.id===$('#wLes').value),to=$('#wTo').value,who=$('#wWho').value;
+  let R=S.roster[c]||[];if(who==='abs'){const A=p?S.att[c+'|'+p.d]||{}:{};R=R.filter(s=>A[s.id]==='A')}
+  const msg=encodeURIComponent($('#wTxt').value),rows=[];
+  R.forEach(s=>{if(to!=='p')rows.push([s,'التلميذ',waNum(s.w)]);if(to!=='s')rows.push([s,'الولي',waNum(s.wp)])});
+  const ok=rows.filter(r=>r[2]).length;
+  $('#wList').innerHTML=!R.length?`<p style="color:var(--mute)">${who==='abs'?'لا غائبين مسجَّلين في حصة هذا الدرس.':'أضف التلاميذ وأرقامهم أولاً.'}</p>`:
+   `<p style="color:var(--mute)">${ok} رقماً جاهزاً من ${rows.length}. اضغط «إرسال» لكل واحد: يفتح واتساب والرسالة مكتوبة، فتضغط زر الإرسال فيه ثم ترجع.</p>`+
+   rows.map(([s,k,nm])=>{const key=s.id+k+$('#wLes').value+$('#wType').value;return`<div class="ul" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(s.n)}</b> <small>${k}${nm?' · <bdi dir="ltr">+'+nm+'</bdi>':''}</small></div>${nm?`<a class="btn s${waSent.has(key)?' o':''}" style="text-decoration:none;display:inline-flex;align-items:center" target="_blank" rel="noopener" href="https://wa.me/${nm}?text=${msg}" data-wk="${key}">${waSent.has(key)?'✓ أُرسل':'إرسال'}</a>`:'<small style="color:var(--mute)">لا رقم</small>'}</div>`}).join('')}
+$('#wLes').onchange=$('#wType').onchange=()=>{delete $('#wTxt').dataset.ed;renderWa()};
+$('#wTo').onchange=$('#wWho').onchange=renderWaList;
+$('#wTxt').oninput=()=>{$('#wTxt').dataset.ed=1;clearTimeout(window._wt);window._wt=setTimeout(renderWaList,400)};
+$('#wList').addEventListener('click',e=>{const a=e.target.closest('a[data-wk]');if(!a)return;waSent.add(a.dataset.wk);setTimeout(()=>{a.textContent='✓ أُرسل';a.classList.add('o')},300)});
+function wMsg(t){const m=$('#wMsg');m.textContent=t;m.classList.remove('hide');setTimeout(()=>m.classList.add('hide'),3000)}
+$('#wCopy').onclick=async()=>{const t=$('#wTxt');try{await navigator.clipboard.writeText(t.value);wMsg('نُسخ ✓')}catch(e){t.select();try{document.execCommand('copy');wMsg('نُسخ ✓')}catch(x){wMsg('حدّد النص وانسخه يدوياً')}}};
+$('#wShare').onclick=async()=>{try{await navigator.share({text:$('#wTxt').value})}catch(e){if(e&&e.name!=='AbortError')wMsg('المشاركة غير متاحة هنا، استعمل «نسخ النص»')}};
+function renderAll(){renderWa();renderCur();renderToday();renderTT();renderStu();renderPlan();renderPreps();renderClass();renderSet()}
 
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.t){document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+d.t));return}
@@ -376,11 +422,11 @@ $('#prForm').onsubmit=e=>{e.preventDefault();const o={id:editing||uid(),c:$('#fC
   ph:PH.map((_,i)=>({x:document.querySelector(`[data-ph="${i}"]`).value,m:document.querySelector(`[data-pm="${i}"]`).value}))};
   S.preps.items=S.preps.items.filter(p=>p.id!==o.id);S.preps.items.push(o);save('preps');$('#prForm').classList.add('hide');renderPreps();renderToday()};
 $('#cCls').onchange=()=>{renderClass()};$('#aDate').onchange=renderClass;
-$('#cAdd').onclick=()=>{const c=$('#rCls').value;$('#cNames').value.split('\n').map(x=>x.trim()).filter(Boolean).forEach(n=>S.roster[c].push({id:uid(),n}));$('#cNames').value='';save('roster');renderStu();renderClass()};
-$('#rCls').onchange=renderStu;
+$('#cAdd').onclick=()=>{const c=$('#rCls').value;$('#cNames').value.split('\n').map(x=>x.trim()).filter(Boolean).forEach(l=>{const nums=(l.match(/\+?[\d][\d .\-]{7,}\d/g)||[]).map(x=>x.trim());let n=l;nums.forEach(x=>n=n.replace(x,''));n=n.replace(/[,،;:\-–|\t]+/g,' ').replace(/\s+/g,' ').trim();if(n)S.roster[c].push({id:uid(),n,w:nums[0]||'',wp:nums[1]||''})});$('#cNames').value='';save('roster');renderStu();renderClass()};
+$('#rCls').onchange=()=>{renderStu();delete $('#wTxt').dataset.ed;renderWa()};
 $('#rSort').onclick=()=>{const c=$('#rCls').value;S.roster[c].sort((a,b)=>a.n.localeCompare(b.n,'ar'));save('roster');renderStu();renderClass()};
-$('#rCsv').onclick=()=>{const c=$('#rCls').value;dl('قائمة-'+CLS[c]+'.csv',['الرقم,الاسم,ملاحظة',...S.roster[c].map((x,i)=>[i+1,x.n,x.m||''].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n'),'text/csv')};
-$('#rTab').addEventListener('change',e=>{const t=e.target,c=$('#rCls').value,x=S.roster[c].find(r=>r.id===(t.dataset.rn||t.dataset.rm));if(!x)return;if(t.dataset.rn)x.n=t.value.trim()||x.n;else x.m=t.value;save('roster');renderClass()});
+$('#rCsv').onclick=()=>{const c=$('#rCls').value;dl('قائمة-'+CLS[c]+'.csv',['الرقم,الاسم,واتساب التلميذ,واتساب الولي,ملاحظة',...S.roster[c].map((x,i)=>[i+1,x.n,x.w||'',x.wp||'',x.m||''].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n'),'text/csv')};
+$('#rTab').addEventListener('change',e=>{const t=e.target,c=$('#rCls').value,x=S.roster[c].find(r=>r.id===(t.dataset.rn||t.dataset.rm||t.dataset.rw||t.dataset.rp));if(!x)return;if(t.dataset.rn)x.n=t.value.trim()||x.n;else if(t.dataset.rw)x.w=t.value.trim();else if(t.dataset.rp)x.wp=t.value.trim();else x.m=t.value;save('roster');renderClass();renderWa()});
 $('#ttEdit').addEventListener('change',e=>{const t=e.target;if(!t.dataset.dy)return;ttMut(T=>{const r=T[t.dataset.dy][+t.dataset.i];r[t.dataset.f]=t.value;if(t.dataset.f==='b'&&!t.value)delete r.b})});
 $('#gAdd').onclick=()=>{const t=$('#gTitle').value.trim();if(!t)return;S.grades.evals.push({id:uid(),c:$('#cCls').value,s:$('#gSub').value,t,max:+$('#gMax').value||20,d:ymd(new Date())});$('#gTitle').value='';save('grades');renderClass()};
 $('#gTab').addEventListener('change',e=>{const t=e.target;if(!t.dataset.g)return;(S.grades.marks[t.dataset.g]=S.grades.marks[t.dataset.g]||{})[t.dataset.s]=t.value===''?'':+t.value;save('grades');renderClass()});
