@@ -1,0 +1,12 @@
+Données des dictionnaires d'EFA-DOCS (chargées à la demande, gardées hors ligne)
+
+mukhtar.json   مختار الصحاح – زين الدين الرازي (ت 666 هـ). Texte numérique de la Maktaba Shāmila (via le projet miadad-website/mukhtar-al-sihah).
+kabir/*.json   تاج العروس (الزبيدي) et les entrées de لسان العرب (ابن منظور) absentes du تاج.
+               Texte numérique : corpus OpenITI (https://github.com/OpenITI), préparé par Qamous (github.com/freesalt-osa/qamous-data).
+               Licence CC BY-NC-SA 4.0 : attribution OpenITI et Qamous, pas d'usage commercial, partage dans les mêmes conditions.
+               Ce module est séparable : une version commerciale d'EFA-DOCS se construit sans lui (construire.py --sans-kabir).
+en.json        Lexique arabe–anglais du Buckwalter Arabic Morphological Analyzer 1.0 (dictStems), (c) 2002 QAMUS LLC,
+               (c) 2002 Trustees of the University of Pennsylvania. Licence GNU GPL v2 (https://www.gnu.org/licenses/old-licenses/gpl-2.0.html).
+               Données extraites : lemme vocalisé, catégorie, gloses anglaises.
+مثلث قطرب      Intégré à l'application : nazm de سديد الدين عبد الوهاب المهلبي البهنسي (ت 685 هـ) et sens tirés de son commentaire
+               « المثلثات اللغوية » (texte OpenITI, 0685SadidDinMuhallabi.MuthallathatLughawiyya).
